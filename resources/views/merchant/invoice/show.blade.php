@@ -1,0 +1,138 @@
+@extends('layouts.merchant')
+
+@section('title', 'Invoice ' . $invoice->invoice_number)
+
+@push('styles')
+<style>
+@media print {
+    .sidebar, .btn, .alert, form { display: none !important; }
+    .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+    body { background: white !important; }
+}
+</style>
+@endpush
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">Invoice #{{ $invoice->invoice_number }}</h4>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer me-2"></i>Cetak</button>
+        <a href="{{ route('merchant.invoice.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Kembali
+        </a>
+    </div>
+</div>
+
+<div class="card p-4" id="invoice-content" style="max-width: 800px; margin: auto;">
+    {{-- Header --}}
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="bi bi-shop-window text-warning me-2"></i>Marketplace Katering</h3>
+            <p class="text-muted small mb-0">Platform Katering Terpercaya</p>
+        </div>
+        <div class="text-end">
+            <h4 class="fw-bold text-primary">INVOICE</h4>
+            <p class="mb-0 fw-semibold">{{ $invoice->invoice_number }}</p>
+            <span class="badge bg-{{ $invoice->status_color }}">{{ $invoice->status_label }}</span>
+        </div>
+    </div>
+
+    <hr>
+
+    {{-- Parties --}}
+    <div class="row mb-4">
+        <div class="col-sm-6">
+            <p class="text-muted small mb-1">DARI:</p>
+            <p class="fw-bold mb-1">{{ $invoice->order->merchantProfile->company_name }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->merchantProfile->address }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->merchantProfile->city }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->merchantProfile->phone }}</p>
+        </div>
+        <div class="col-sm-6">
+            <p class="text-muted small mb-1">KEPADA:</p>
+            <p class="fw-bold mb-1">{{ $invoice->order->customerProfile->company_name }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->customerProfile->address }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->customerProfile->city }}</p>
+            <p class="small text-muted mb-0">{{ $invoice->order->customerProfile->phone }}</p>
+        </div>
+    </div>
+
+    {{-- Invoice Details --}}
+    <div class="row mb-4">
+        <div class="col-sm-3">
+            <p class="text-muted small mb-0">No. Order</p>
+            <p class="fw-semibold">{{ $invoice->order->order_number }}</p>
+        </div>
+        <div class="col-sm-3">
+            <p class="text-muted small mb-0">Tgl. Terbit</p>
+            <p class="fw-semibold">{{ $invoice->issued_date->format('d M Y') }}</p>
+        </div>
+        <div class="col-sm-3">
+            <p class="text-muted small mb-0">Jatuh Tempo</p>
+            <p class="fw-semibold {{ $invoice->status === 'overdue' ? 'text-danger' : '' }}">
+                {{ $invoice->due_date->format('d M Y') }}
+            </p>
+        </div>
+        <div class="col-sm-3">
+            <p class="text-muted small mb-0">Tgl. Pengiriman</p>
+            <p class="fw-semibold">{{ $invoice->order->delivery_date->format('d M Y') }}</p>
+        </div>
+    </div>
+
+    {{-- Items --}}
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Menu</th>
+                    <th class="text-center">Qty</th>
+                    <th class="text-end">Harga Satuan</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($invoice->order->orderItems as $i => $item)
+                <tr>
+                    <td>{{ $i + 1 }}</td>
+                    <td>{{ $item->menu_name }}</td>
+                    <td class="text-center">{{ $item->quantity }}</td>
+                    <td class="text-end">{{ $item->formatted_unit_price }}</td>
+                    <td class="text-end">{{ $item->formatted_subtotal }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+            <tfoot class="table-light">
+                <tr>
+                    <td colspan="4" class="text-end">Subtotal</td>
+                    <td class="text-end">Rp {{ number_format($invoice->order->subtotal, 0, ',', '.') }}</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end">PPN (11%)</td>
+                    <td class="text-end">Rp {{ number_format($invoice->order->tax, 0, ',', '.') }}</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end fw-bold fs-5">TOTAL</td>
+                    <td class="text-end fw-bold fs-5 text-primary">{{ $invoice->formatted_amount }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if($invoice->status === 'paid')
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle me-2"></i>
+        <strong>LUNAS</strong> — Dibayarkan pada {{ $invoice->paid_at?->format('d M Y H:i') }}
+    </div>
+    @else
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        Harap melakukan pembayaran sebelum <strong>{{ $invoice->due_date->format('d M Y') }}</strong>.
+    </div>
+    @endif
+
+    <div class="text-muted small text-center mt-3">
+        Invoice ini diterbitkan secara otomatis oleh sistem Marketplace Katering. Hubungi merchant untuk konfirmasi pembayaran.
+    </div>
+</div>
+@endsection
