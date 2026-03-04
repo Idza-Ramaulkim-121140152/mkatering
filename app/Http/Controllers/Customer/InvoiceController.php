@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class InvoiceController extends Controller
 {
@@ -34,6 +35,37 @@ class InvoiceController extends Controller
         $invoice->load(['order.merchantProfile', 'order.customerProfile.user', 'order.orderItems.menu']);
 
         return view('customer.invoice.show', compact('invoice'));
+    }
+
+    public function uploadProof(Request $request, Invoice $invoice)
+    {
+        $customer = Auth::user()->customerProfile;
+        $this->authorizeInvoice($invoice, $customer);
+
+        if (!in_array($invoice->status, ['unpaid', 'overdue'])) {
+            return back()->with('proof_error', 'Bukti pembayaran hanya bisa diunggah untuk invoice yang belum dibayar.');
+        }
+
+        $request->validate([
+            'payment_proof' => 'required|image|mimes:jpeg,png,jpg|max:4096',
+        ], [
+            'payment_proof.required' => 'Silakan pilih file bukti pembayaran.',
+            'payment_proof.mimes'    => 'File harus berupa gambar (JPEG, PNG, JPG).',
+            'payment_proof.max'      => 'Ukuran file maksimal 4MB.',
+        ]);
+
+        if ($invoice->payment_proof) {
+            Storage::disk('public')->delete($invoice->payment_proof);
+        }
+
+        $path = $request->file('payment_proof')->store('payment_proofs', 'public');
+
+        $invoice->update([
+            'payment_proof' => $path,
+            'status'        => 'waiting_confirmation',
+        ]);
+
+        return back()->with('proof_success', 'Bukti pembayaran berhasil diunggah. Menunggu konfirmasi dari katering.');
     }
 
     private function authorizeInvoice(Invoice $invoice, $customer)

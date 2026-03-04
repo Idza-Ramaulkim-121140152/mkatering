@@ -97,22 +97,57 @@
                 <h6 class="fw-bold mb-3">Status Pesanan</h6>
                 <span class="badge badge-status-{{ $order->status }} fs-6">{{ $order->status_label }}</span>
 
-                @if(!in_array($order->status, ['delivered', 'cancelled']))
+                @php
+                    $nextStatus = match($order->status) {
+                        'pending'   => ['value' => 'confirmed',  'label' => 'Konfirmasi Pesanan', 'icon' => 'bi-check2-circle',   'color' => 'success'],
+                        'confirmed' => ['value' => 'preparing',  'label' => 'Mulai Diproses',     'icon' => 'bi-fire',             'color' => 'warning'],
+                        'preparing' => ['value' => 'delivered',  'label' => 'Tandai Terkirim',    'icon' => 'bi-truck',            'color' => 'primary'],
+                        default     => null,
+                    };
+                @endphp
+                @if($nextStatus)
                 <hr>
-                <h6 class="fw-semibold">Update Status</h6>
-                <form action="{{ route('merchant.order.update-status', $order) }}" method="POST">
+                <h6 class="fw-semibold mb-3">Update Status</h6>
+                @php
+                    $invoicePaid = $order->invoice && $order->invoice->status === 'paid';
+                    $blockDeliver = $nextStatus['value'] === 'delivered' && !$invoicePaid;
+                @endphp
+                @if($blockDeliver)
+                <div class="alert alert-warning py-2 small mb-2">
+                    <i class="bi bi-lock me-1"></i>
+                    <strong>Pembayaran belum dikonfirmasi.</strong> Konfirmasi pembayaran invoice terlebih dahulu sebelum menandai pesanan sebagai terkirim.
+                    @if($order->invoice)
+                    <div class="mt-1">
+                        Status invoice saat ini:
+                        <span class="badge bg-{{ $order->invoice->status_color }}">{{ $order->invoice->status_label }}</span>
+                        @if($order->invoice->status === 'waiting_confirmation')
+                        — <a href="{{ route('merchant.invoice.show', $order->invoice) }}" class="alert-link">Konfirmasi sekarang</a>
+                        @endif
+                    </div>
+                    @endif
+                </div>
+                <button class="btn btn-{{ $nextStatus['color'] }} w-100 mb-2" disabled>
+                    <i class="bi {{ $nextStatus['icon'] }} me-1"></i>{{ $nextStatus['label'] }}
+                </button>
+                @else
+                <form action="{{ route('merchant.order.update-status', $order) }}" method="POST" class="mb-2">
                     @csrf @method('PATCH')
-                    <select name="status" class="form-select form-select-sm mb-2">
-                        @foreach(\App\Models\Order::STATUS_LABELS as $val => $label)
-                            @if($val !== 'pending')
-                            <option value="{{ $val }}" @selected($order->status == $val)>{{ $label }}</option>
-                            @endif
-                        @endforeach
-                    </select>
-                    <button class="btn btn-sm btn-primary w-100">
-                        <i class="bi bi-check2-circle me-1"></i>Update Status
+                    <input type="hidden" name="status" value="{{ $nextStatus['value'] }}">
+                    <button class="btn btn-{{ $nextStatus['color'] }} w-100">
+                        <i class="bi {{ $nextStatus['icon'] }} me-1"></i>{{ $nextStatus['label'] }}
                     </button>
                 </form>
+                @endif
+                @if(in_array($order->status, ['pending', 'confirmed']))
+                <form action="{{ route('merchant.order.update-status', $order) }}" method="POST"
+                      onsubmit="return confirm('Yakin ingin membatalkan pesanan ini?')">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="status" value="cancelled">
+                    <button class="btn btn-outline-danger w-100">
+                        <i class="bi bi-x-circle me-1"></i>Batalkan Pesanan
+                    </button>
+                </form>
+                @endif
                 @endif
             </div>
         </div>

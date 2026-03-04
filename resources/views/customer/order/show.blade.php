@@ -99,17 +99,70 @@
             </div>
         </div>
 
-        {{-- Invoice --}}
+        {{-- Invoice & Pembayaran --}}
         @if($order->invoice)
         <div class="card">
+            <div class="card-header fw-semibold"><i class="bi bi-receipt me-2"></i>Invoice & Pembayaran</div>
             <div class="card-body">
-                <h6 class="fw-bold mb-3">Invoice</h6>
-                <p class="mb-1 fw-semibold">{{ $order->invoice->invoice_number }}</p>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold">{{ $order->invoice->invoice_number }}</span>
+                    <span class="badge bg-{{ $order->invoice->status_color }}">{{ $order->invoice->status_label }}</span>
+                </div>
                 <p class="small text-muted mb-1">Diterbitkan: {{ $order->invoice->issued_date->format('d M Y') }}</p>
-                <p class="small text-muted mb-2">Jatuh Tempo: {{ $order->invoice->due_date->format('d M Y') }}</p>
-                <span class="badge bg-{{ $order->invoice->status_color }}">{{ $order->invoice->status_label }}</span>
-                <a href="{{ route('customer.invoice.show', $order->invoice) }}" class="btn btn-sm btn-outline-primary w-100 mt-2">
-                    <i class="bi bi-receipt me-1"></i>Lihat Invoice
+                <p class="small text-muted mb-3">Jatuh Tempo: {{ $order->invoice->due_date->format('d M Y') }}</p>
+
+                @if($order->invoice->status === 'paid')
+                {{-- LUNAS --}}
+                <div class="alert alert-success py-2 small mb-3">
+                    <i class="bi bi-check-circle me-1"></i>
+                    <strong>Lunas</strong> — {{ $order->invoice->paid_at?->format('d M Y, H:i') }}
+                </div>
+
+                @elseif($order->invoice->status === 'waiting_confirmation')
+                {{-- Menunggu konfirmasi --}}
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="bi bi-hourglass-split me-1"></i>
+                    <strong>Bukti dikirim</strong> — Menunggu konfirmasi dari katering.
+                </div>
+                @if($order->invoice->payment_proof)
+                <p class="small text-muted mb-1">Bukti yang diunggah:</p>
+                <img src="{{ $order->invoice->payment_proof_url }}" alt="Bukti Pembayaran" class="img-thumbnail mb-3" style="max-height:160px;">
+                @endif
+
+                @else
+                {{-- Belum bayar / overdue: tampilkan rekening & form upload --}}
+                @if($order->merchantProfile->bank_account_number)
+                <div class="bg-light rounded p-3 mb-3 small">
+                    <p class="fw-semibold mb-2"><i class="bi bi-bank me-1 text-primary"></i>Rekening Pembayaran</p>
+                    <div class="row g-1">
+                        <div class="col-5 text-muted">Bank</div>
+                        <div class="col-7 fw-semibold">{{ $order->merchantProfile->bank_name ?? '-' }}</div>
+                        <div class="col-5 text-muted">No. Rekening</div>
+                        <div class="col-7 fw-semibold">{{ $order->merchantProfile->bank_account_number }}</div>
+                        <div class="col-5 text-muted">Atas Nama</div>
+                        <div class="col-7 fw-semibold">{{ $order->merchantProfile->bank_account_name ?? '-' }}</div>
+                        <div class="col-5 text-muted">Jumlah</div>
+                        <div class="col-7 fw-bold text-primary">{{ $order->invoice->formatted_amount }}</div>
+                    </div>
+                </div>
+                @endif
+
+                <form action="{{ route('customer.invoice.upload-proof', $order->invoice) }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <label class="form-label small fw-semibold">Upload Bukti Transfer</label>
+                    <input type="file" name="payment_proof"
+                           class="form-control form-control-sm @error('payment_proof') is-invalid @enderror"
+                           accept="image/jpeg,image/png,image/jpg" required>
+                    <div class="form-text">JPG / PNG, maks 4MB.</div>
+                    @error('payment_proof')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <button class="btn btn-primary btn-sm w-100 mt-2">
+                        <i class="bi bi-send me-1"></i>Kirim Bukti Pembayaran
+                    </button>
+                </form>
+                @endif
+
+                <a href="{{ route('customer.invoice.show', $order->invoice) }}" class="btn btn-sm btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-eye me-1"></i>Lihat Invoice Lengkap
                 </a>
             </div>
         </div>

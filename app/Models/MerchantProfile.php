@@ -21,6 +21,9 @@ class MerchantProfile extends Model
         'logo',
         'food_type',
         'is_open',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_name',
     ];
 
     protected $casts = [

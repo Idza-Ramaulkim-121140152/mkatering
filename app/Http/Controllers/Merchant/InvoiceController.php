@@ -38,4 +38,24 @@ class InvoiceController extends Controller
 
         return view('merchant.invoice.show', compact('invoice'));
     }
+
+    public function confirmPayment(Invoice $invoice)
+    {
+        $merchant = Auth::user()->merchantProfile;
+
+        if (!$merchant || $invoice->order->merchant_profile_id !== $merchant->id) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        if ($invoice->status !== 'waiting_confirmation') {
+            return back()->with('error', 'Invoice tidak dalam status menunggu konfirmasi pembayaran.');
+        }
+
+        $invoice->update([
+            'status'  => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        return back()->with('success', 'Pembayaran berhasil dikonfirmasi. Invoice telah ditandai lunas.');
+    }
 }

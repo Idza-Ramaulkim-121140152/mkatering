@@ -52,6 +52,7 @@ Route::prefix('merchant')->name('merchant.')->middleware(['auth', 'merchant'])->
 
     Route::get('/invoices', [MerchantInvoice::class, 'index'])->name('invoice.index');
     Route::get('/invoices/{invoice}', [MerchantInvoice::class, 'show'])->name('invoice.show');
+    Route::post('/invoices/{invoice}/confirm-payment', [MerchantInvoice::class, 'confirmPayment'])->name('invoice.confirm-payment');
 });
 
 // ── Customer Portal ────────────────────────────────────────────────────────────
@@ -74,5 +75,6 @@ Route::prefix('customer')->name('customer.')->middleware(['auth', 'customer'])->
 
     Route::get('/invoices', [CustomerInvoice::class, 'index'])->name('invoice.index');
     Route::get('/invoices/{invoice}', [CustomerInvoice::class, 'show'])->name('invoice.show');
+    Route::post('/invoices/{invoice}/upload-proof', [CustomerInvoice::class, 'uploadProof'])->name('invoice.upload-proof');
 });
 

@@ -46,6 +46,13 @@ class OrderController extends Controller
             'status' => 'required|in:confirmed,preparing,delivered,cancelled',
         ]);
 
+        // Block delivered if invoice not yet paid
+        if ($request->status === 'delivered' && $order->invoice) {
+            if (!in_array($order->invoice->status, ['paid'])) {
+                return back()->with('error', 'Pesanan tidak dapat ditandai terkirim karena pembayaran belum dikonfirmasi. Konfirmasi pembayaran terlebih dahulu.');
+            }
+        }
+
         $order->update(['status' => $request->status]);
 
         // Update invoice status if order delivered

@@ -84,6 +84,34 @@
                     <label class="form-check-label fw-semibold" for="is_open">Katering Sedang Buka / Menerima Pesanan</label>
                 </div>
             </div>
+
+            {{-- Bank Account --}}
+            <div class="col-12">
+                <hr class="my-2">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-bank me-2"></i>Informasi Rekening Pembayaran</h6>
+                <p class="text-muted small mb-3">Informasi rekening ini akan ditampilkan kepada pelanggan saat melakukan pembayaran invoice.</p>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Nama Bank</label>
+                <input type="text" name="bank_name" class="form-control"
+                       value="{{ old('bank_name', $merchant->bank_name ?? '') }}"
+                       placeholder="BCA, BRI, BNI, Mandiri, dll.">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Nomor Rekening</label>
+                <input type="text" name="bank_account_number" class="form-control"
+                       value="{{ old('bank_account_number', $merchant->bank_account_number ?? '') }}"
+                       placeholder="1234567890">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Atas Nama</label>
+                <input type="text" name="bank_account_name" class="form-control"
+                       value="{{ old('bank_account_name', $merchant->bank_account_name ?? '') }}"
+                       placeholder="Nama pemilik rekening">
+            </div>
         </div>
 
         <div class="mt-4 d-flex gap-2">

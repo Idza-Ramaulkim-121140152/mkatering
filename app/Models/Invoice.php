@@ -18,6 +18,7 @@ class Invoice extends Model
         'status',
         'paid_at',
         'notes',
+        'payment_proof',
     ];
 
     protected $casts = [
@@ -28,15 +29,17 @@ class Invoice extends Model
     ];
 
     const STATUS_LABELS = [
-        'unpaid'  => 'Belum Dibayar',
-        'paid'    => 'Sudah Dibayar',
-        'overdue' => 'Jatuh Tempo',
+        'unpaid'               => 'Belum Dibayar',
+        'waiting_confirmation' => 'Menunggu Konfirmasi',
+        'paid'                 => 'Sudah Dibayar',
+        'overdue'              => 'Jatuh Tempo',
     ];
 
     const STATUS_COLORS = [
-        'unpaid'  => 'warning',
-        'paid'    => 'success',
-        'overdue' => 'danger',
+        'unpaid'               => 'warning',
+        'waiting_confirmation' => 'info',
+        'paid'                 => 'success',
+        'overdue'              => 'danger',
     ];
 
     public function order()
@@ -57,6 +60,11 @@ class Invoice extends Model
     public function getFormattedAmountAttribute()
     {
         return 'Rp ' . number_format($this->amount, 0, ',', '.');
+    }
+
+    public function getPaymentProofUrlAttribute(): ?string
+    {
+        return $this->payment_proof ? asset('storage/' . $this->payment_proof) : null;
     }
 
     public static function generateInvoiceNumber(): string

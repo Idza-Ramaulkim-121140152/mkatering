@@ -124,11 +124,62 @@
         <i class="bi bi-check-circle me-2"></i>
         <strong>LUNAS</strong> — Dibayarkan pada {{ $invoice->paid_at?->format('d M Y H:i') }}
     </div>
+    @elseif($invoice->status === 'waiting_confirmation')
+    <div class="alert alert-info">
+        <i class="bi bi-hourglass-split me-2"></i>
+        <strong>Menunggu Konfirmasi</strong> — Bukti pembayaran Anda sudah diterima dan sedang ditinjau oleh pihak katering.
+    </div>
+    @else
+    {{-- Informasi Rekening --}}
+    @if($invoice->order->merchantProfile->bank_account_number)
+    <div class="alert alert-light border mb-3">
+        <p class="fw-semibold mb-2"><i class="bi bi-bank me-2 text-primary"></i>Informasi Rekening Pembayaran</p>
+        <div class="row g-1 small">
+            <div class="col-sm-4 text-muted">Bank</div>
+            <div class="col-sm-8 fw-semibold">{{ $invoice->order->merchantProfile->bank_name ?? '-' }}</div>
+            <div class="col-sm-4 text-muted">No. Rekening</div>
+            <div class="col-sm-8 fw-semibold">{{ $invoice->order->merchantProfile->bank_account_number }}</div>
+            <div class="col-sm-4 text-muted">Atas Nama</div>
+            <div class="col-sm-8 fw-semibold">{{ $invoice->order->merchantProfile->bank_account_name ?? '-' }}</div>
+            <div class="col-sm-4 text-muted">Jumlah Transfer</div>
+            <div class="col-sm-8 fw-bold text-primary fs-6">{{ $invoice->formatted_amount }}</div>
+        </div>
+    </div>
     @else
     <div class="alert alert-warning">
         <i class="bi bi-exclamation-triangle me-2"></i>
         Harap melakukan pembayaran sebelum <strong>{{ $invoice->due_date->format('d M Y') }}</strong>.
-        Hubungi katering untuk konfirmasi pembayaran.
+        Hubungi katering untuk informasi rekening pembayaran.
+    </div>
+    @endif
+
+    {{-- Upload Bukti Pembayaran --}}
+    <div class="card border-primary mb-3">
+        <div class="card-header bg-primary text-white fw-semibold">
+            <i class="bi bi-upload me-2"></i>Upload Bukti Pembayaran
+        </div>
+        <div class="card-body">
+            @if($invoice->payment_proof)
+            <div class="mb-3">
+                <p class="small text-muted mb-1">Bukti yang sudah diunggah:</p>
+                <img src="{{ $invoice->payment_proof_url }}" alt="Bukti Pembayaran" class="img-thumbnail" style="max-height:200px;">
+            </div>
+            <p class="small text-muted">Unggah ulang jika ingin mengganti bukti pembayaran.</p>
+            @endif
+            <form action="{{ route('customer.invoice.upload-proof', $invoice) }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Pilih File Bukti Transfer <span class="text-danger">*</span></label>
+                    <input type="file" name="payment_proof" class="form-control @error('payment_proof') is-invalid @enderror"
+                           accept="image/jpeg,image/png,image/jpg" required>
+                    <div class="form-text">Format: JPG, PNG. Maks 4MB.</div>
+                    @error('payment_proof')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <button class="btn btn-primary w-100">
+                    <i class="bi bi-send me-2"></i>Kirim Bukti Pembayaran
+                </button>
+            </form>
+        </div>
     </div>
     @endif
 

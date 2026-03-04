@@ -124,15 +124,100 @@
         <i class="bi bi-check-circle me-2"></i>
         <strong>LUNAS</strong> — Dibayarkan pada {{ $invoice->paid_at?->format('d M Y H:i') }}
     </div>
+    @elseif($invoice->status === 'waiting_confirmation')
+    {{-- Bukti Pembayaran --}}
+    <div class="card border-warning mb-3">
+        <div class="card-header bg-warning text-dark fw-semibold">
+            <i class="bi bi-clock-history me-2"></i>Menunggu Konfirmasi Pembayaran
+        </div>
+        <div class="card-body">
+            <p class="mb-3">Pelanggan telah mengunggah bukti pembayaran. Tinjau bukti di bawah ini lalu konfirmasi jika sudah sesuai.</p>
+            @if($invoice->payment_proof)
+            <div class="text-center mb-3">
+                <p class="small text-muted mb-2 fw-semibold">Bukti Pembayaran:</p>
+                <a href="{{ $invoice->payment_proof_url }}" target="_blank">
+                    <img src="{{ $invoice->payment_proof_url }}" alt="Bukti Pembayaran"
+                         class="img-thumbnail shadow-sm" style="max-height:350px; max-width:100%;">
+                </a>
+                <p class="small text-muted mt-1">Klik gambar untuk memperbesar</p>
+            </div>
+            @endif
+            <form action="{{ route('merchant.invoice.confirm-payment', $invoice) }}" method="POST" id="confirmPaymentForm">
+                @csrf
+                <button type="button" class="btn btn-success w-100 fw-semibold"
+                        onclick="showConfirmPayment('{{ $invoice->formatted_amount }}')">
+                    <i class="bi bi-check2-circle me-2"></i>Konfirmasi Pembayaran — Tandai Lunas
+                </button>
+            </form>
+
+            {{-- Custom Confirmation Modal --}}
+            <div id="confirmModal" style="
+                display:none;position:fixed;inset:0;
+                background:rgba(0,0,0,.5);
+                z-index:9999;align-items:center;justify-content:center;">
+                <div style="
+                    background:#fff;border-radius:20px;padding:2.5rem 2rem;
+                    max-width:400px;width:90%;text-align:center;
+                    box-shadow:0 25px 60px rgba(0,0,0,.3);
+                    animation:popIn .3s cubic-bezier(.175,.885,.32,1.275);">
+                    <div style="
+                        width:72px;height:72px;border-radius:50%;
+                        background:linear-gradient(135deg,#f59e0b,#d97706);
+                        display:flex;align-items:center;justify-content:center;
+                        margin:0 auto 1.25rem;
+                        box-shadow:0 8px 20px rgba(245,158,11,.4);">
+                        <i class="bi bi-shield-check" style="font-size:2rem;color:#fff;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">Konfirmasi Pembayaran</h5>
+                    <p class="text-muted mb-1" style="font-size:.9rem;">Anda akan menandai invoice ini sebagai</p>
+                    <p class="fw-bold text-success fs-5 mb-1" id="modalAmount"></p>
+                    <p class="text-muted mb-4" style="font-size:.85rem;">sebagai <strong>LUNAS</strong>. Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="d-flex gap-2">
+                        <button type="button" onclick="closeConfirm()"
+                            class="btn btn-outline-secondary flex-fill" style="border-radius:50px;">
+                            Batal
+                        </button>
+                        <button type="button" onclick="submitConfirm()"
+                            class="btn btn-success flex-fill fw-semibold" style="border-radius:50px;">
+                            <i class="bi bi-check2 me-1"></i>Ya, Konfirmasi
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <style>
+                @keyframes popIn {
+                    from { opacity:0; transform:scale(.6); }
+                    to   { opacity:1; transform:scale(1); }
+                }
+            </style>
+            <script>
+                function showConfirmPayment(amount) {
+                    document.getElementById('modalAmount').textContent = amount;
+                    var m = document.getElementById('confirmModal');
+                    m.style.display = 'flex';
+                }
+                function closeConfirm() {
+                    document.getElementById('confirmModal').style.display = 'none';
+                }
+                function submitConfirm() {
+                    document.getElementById('confirmPaymentForm').submit();
+                }
+                // Close on backdrop click
+                document.getElementById('confirmModal').addEventListener('click', function(e) {
+                    if (e.target === this) closeConfirm();
+                });
+            </script>
+        </div>
+    </div>
     @else
     <div class="alert alert-warning">
         <i class="bi bi-exclamation-triangle me-2"></i>
-        Harap melakukan pembayaran sebelum <strong>{{ $invoice->due_date->format('d M Y') }}</strong>.
+        Menunggu pembayaran dari pelanggan sebelum <strong>{{ $invoice->due_date->format('d M Y') }}</strong>.
     </div>
     @endif
 
     <div class="text-muted small text-center mt-3">
-        Invoice ini diterbitkan secara otomatis oleh sistem Marketplace Katering. Hubungi merchant untuk konfirmasi pembayaran.
+        Invoice ini diterbitkan secara otomatis oleh sistem Marketplace Katering.
     </div>
 </div>
 @endsection

@@ -21,17 +21,23 @@ class ProfileController extends Controller
         $merchant = Auth::user()->merchantProfile;
 
         $request->validate([
-            'company_name' => 'required|string|max:255',
-            'address'      => 'required|string',
-            'city'         => 'required|string|max:100',
-            'phone'        => 'required|string|max:20',
-            'description'  => 'nullable|string',
-            'food_type'    => 'nullable|string|max:100',
-            'logo'         => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'is_open'      => 'nullable|boolean',
+            'company_name'        => 'required|string|max:255',
+            'address'             => 'required|string',
+            'city'                => 'required|string|max:100',
+            'phone'               => 'required|string|max:20',
+            'description'         => 'nullable|string',
+            'food_type'           => 'nullable|string|max:100',
+            'logo'                => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'is_open'             => 'nullable|boolean',
+            'bank_name'           => 'nullable|string|max:100',
+            'bank_account_number' => 'nullable|string|max:50',
+            'bank_account_name'   => 'nullable|string|max:255',
         ]);
 
-        $data = $request->only(['company_name', 'address', 'city', 'phone', 'description', 'food_type']);
+        $data = $request->only([
+            'company_name', 'address', 'city', 'phone', 'description',
+            'food_type', 'bank_name', 'bank_account_number', 'bank_account_name',
+        ]);
         $data['is_open'] = $request->boolean('is_open', true);
 
         if ($request->hasFile('logo')) {
